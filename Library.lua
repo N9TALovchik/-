@@ -2104,6 +2104,12 @@ function BindSystem:CloseWindow(c) local w = self.Windows[c] if w then if w.Pare
 function BindSystem:CloseAllWindows() local k = {} for kk in pairs(self.Windows) do table.insert(k, kk) end for _, v in ipairs(k) do self:CloseWindow(v) end end
 function BindSystem:BuildBindCard(Sc, AB, c, eb)
     local b = eb or { Control = c, Key = 'None', Mode = 'Toggle', Value = self:GetDefaultValue(c), PressMsg = '', ReleaseMsg = '' }
+    
+    -- ФИКС: гарантируем, что Mode всегда имеет допустимое значение
+    if not b.Mode or (b.Mode ~= 'Toggle' and b.Mode ~= 'Hold') then
+        b.Mode = 'Toggle'
+    end
+    
     if not eb then table.insert(self.AllBindings, b) end
     local mo = 0
     for _, ch in ipairs(Sc:GetChildren()) do
@@ -2114,7 +2120,10 @@ function BindSystem:BuildBindCard(Sc, AB, c, eb)
     local gb = Library:CreateMiniGroupbox(Sc, 'Bind #' .. tostring(bc))
     gb.Outer.LayoutOrder = mo + 1
     gb:AddKeybind(NBI(), { Text = 'Key'; Default = b.Key; ChangedCallback = function(k) b.Key = k end })
+    
+    -- теперь Default точно будет 'Toggle' или 'Hold'
     gb:AddDropdown(NBI(), { Text = 'Mode'; Values = { 'Toggle', 'Hold' }; Default = b.Mode; Callback = function(v) if v then b.Mode = v end end })
+    
     if c.Type == 'Toggle' then gb:AddToggle(NBI(), { Text = 'Value'; Default = (type(b.Value) == 'boolean') and b.Value or true; Callback = function(v) b.Value = v end })
     elseif c.Type == 'Slider' or c.Type == 'ProgressBar' then gb:AddSlider(NBI(), { Text = 'Value'; Min = c.Min; Max = c.Max; Rounding = c.Rounding; Default = (type(b.Value) == 'number') and b.Value or c.Value; Suffix = ''; Callback = function(v) b.Value = v end })
     elseif c.Type == 'Dropdown' then gb:AddDropdown(NBI(), { Text = 'Value'; Values = c.Values; AllowNull = true; Default = b.Value; Callback = function(v) b.Value = v end })
